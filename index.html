@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TorreCracks · IES Torreblanca</title>
+<meta name="theme-color" content="#e0482d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icono-192.png">
+<link rel="apple-touch-icon" href="icono-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="TorreCracks">
+<script src="config.js"></script>
+<style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#e0482d;color:#fff;font:600 17px/1.4 system-ui,-apple-system,sans-serif;text-align:center;padding:24px;box-sizing:border-box}
+img{width:120px;height:120px;border-radius:26px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+p{margin:18px 0 0}.err{max-width:320px;margin:14px auto 0;background:rgba(0,0,0,.2);padding:14px;border-radius:12px;font-weight:400}
+button{margin-top:14px;font:inherit;border:0;border-radius:12px;padding:12px 22px;background:#fff;color:#b8341d;min-height:44px}
+</style>
+</head>
+<body>
+<div><img src="icono-192.png" alt="TorreCracks"><p id="msg">Cargando TorreCracks…</p></div>
+<script>
+/* LANZADOR DE TORRECRACKS
+   Esta página no hay que volver a cambiarla: descarga la app actual desde tu Apps Script.
+   Para actualizar la app, cambia solo el archivo "Index" en Apps Script y haz "Nueva versión". */
+(function(){
+  var API = window.TC_API_URL || '', KEY = 'tc_app_html';
+  var HEAD = '<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icono-192.png">' +
+    '<link rel="apple-touch-icon" href="icono-180.png"><meta name="apple-mobile-web-app-capable" content="yes">' +
+    '<meta name="apple-mobile-web-app-title" content="TorreCracks"><script>window.TC_API_URL=' + JSON.stringify(API) + ';<\/script>';
+  function show(html){ html = html.replace(/<head>/i, '<head>' + HEAD); document.open(); document.write(html); document.close(); }
+  function fail(t){
+    var m = document.getElementById('msg');
+    m.textContent = 'No se pudo cargar TorreCracks.';
+    var d = document.createElement('div'); d.className = 'err'; d.textContent = t; m.appendChild(d);
+    var b = document.createElement('button'); b.textContent = 'Reintentar'; b.onclick = function(){ location.reload(); }; m.appendChild(b);
+  }
+  var cached = null; try { cached = localStorage.getItem(KEY); } catch (e) {}
+  if (!/^https:\/\/script\.google\.com\//.test(API)) { fail('Falta la URL de Apps Script en config.js.'); return; }
+  var done = false, timer = setTimeout(function(){ if (!done && cached) { done = true; show(cached); } }, 6000);
+  fetch(API, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify({fn:'getApp', args:[]})})
+    .then(function(r){ return r.json(); })
+    .then(function(j){
+      if (!j || !j.ok || typeof j.data !== 'string' || j.data.indexOf('<') < 0) throw new Error(j && j.error ? j.error : 'Respuesta no válida. ¿Has puesto el Code.gs nuevo y has hecho "Nueva versión"?');
+      try { localStorage.setItem(KEY, j.data); } catch (e) {}
+      if (!done) { done = true; clearTimeout(timer); show(j.data); }
+    })
+    .catch(function(e){
+      if (done) return; done = true; clearTimeout(timer);
+      if (cached) show(cached); else fail((e && e.message && e.message !== 'Failed to fetch') ? e.message : 'Sin conexión con el servidor. Revisa internet y vuelve a intentarlo.');
+    });
+})();
+</script>
+</body>
+</html>
